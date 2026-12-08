@@ -39,7 +39,10 @@ OFILES	:=	$(patsubst $(SOURCES)/%.c,$(BUILD)/%.o,$(CFILES)) \
 DFILES	:=	$(OFILES:.o=.d)
 
 ROMFS_FLAGS :=
-ifneq ($(wildcard $(ROMFS)),)
+ifneq$(BUILD)/$(TARGET).smdh:
+	@mkdir -p $(dir $@)
+	@python3 -c "import zlib, struct; w, h = 48, 48; raw = b''.join(b'\x00' + b'\x1e\x3a\x5f\xff'*w for _ in range(h)); ihdr = struct.pack('!IIBBBBB', w, h, 8, 6, 0, 0, 0); idat = zlib.compress(raw); png = b'\x89PNG\r\n\x1a\n' + struct.pack('!I', 13) + b'IHDR' + ihdr + struct.pack('!I', zlib.crc32(b'IHDR' + ihdr) & 0xffffffff) + struct.pack('!I', len(idat)) + b'IDAT' + idat + struct.pack('!I', zlib.crc32(b'IDAT' + idat) & 0xffffffff) + struct.pack('!I', 0) + b'IEND' + struct.pack('!I', zlib.crc32(b'IEND') & 0xffffffff); open('$(APP_ICON)', 'wb').write(png)"
+	@smdhtool --create "$(APP_SHORT_DESC)" "$(APP_LONG_DESC)" "$(APP_AUTHOR)" "$(APP_ICON)" $@ ($(wildcard $(ROMFS)),)
 	ROMFS_FLAGS := --romfs-dir=$(ROMFS)
 endif
 
@@ -54,10 +57,6 @@ $(BUILD)/$(TARGET).elf: $(OFILES)
 	@mkdir -p $(dir $@)
 	@$(CC) $(OFILES) $(LDFLAGS) $(LIBS) -o $@
 
-$(BUILD)/$(TARGET).smdh:
-	@mkdir -p $(dir $@)
-	@python3 -c "import zlib, struct; w, h = 48, 24; raw = b''.join(b'\x00' + b'\x1e\x3a\x5f\xff'*w for _ in range(h)); png = b'\x89PNG\r\n\x1a\n' + struct.pack('!IIBBBBB', 13, 0, w, h, 8, 6, 0)[:4] + b'IHDR' + struct.pack('!IIBBBBB', w, h, 8, 6, 0, 0, 0) + struct.pack('!I', zlib.crc32(b'IHDR' + struct.pack('!IIBBBBB', w, h, 8, 6, 0, 0, 0)) & 0xffffffff) + struct.pack('!I', len(zlib.compress(raw))) + b'IDAT' + zlib.compress(raw) + struct.pack('!I', zlib.crc32(b'IDAT' + zlib.compress(raw)) & 0xffffffff) + struct.pack('!I', 0) + b'IEND' + struct.pack('!I', zlib.crc32(b'IEND') & 0xffffffff); open('$(APP_ICON)', 'wb').write(png)"
-	@smdhtool --create "$(APP_TITLE)" "$(APP_SHORT_DESC)" "$(APP_LONG_DESC)" "$(APP_AUTHOR)" "$(APP_ICON)" $@
 
 $(BUILD)/%.o: $(SOURCES)/%.c
 	@mkdir -p $(dir $@)

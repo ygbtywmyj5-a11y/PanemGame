@@ -29,6 +29,7 @@ CFLAGS	:=	-g -Wall -O2 -mword-relocations -ffunction-sections -std=c11 $(ARCH) \
 			-I$(INCLUDES) \
 			-I$(DEVKITPRO)/libctru/include \
 			-D__3DS__
+CFLAGS := -g -Wall -O2 -mword-relocations -ffunction-sections -Iinclude $(ARCH) $(INCLUDE)
 
 ASFLAGS	:=	-g $(ARCH)
 LDFLAGS	:=	-specs=3dsx.specs -g $(ARCH) -Wl,-Map,$(BUILD)/$(TARGET).map
